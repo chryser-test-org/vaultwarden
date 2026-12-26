@@ -1,0 +1,25 @@
+# Security lab: scan this project's published image with grype and post the results to code scanning,
+# as a customer's CI would. The platform reads them back through its GitHub connector.
+name: asp image scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anchore/scan-action@v7
+        id: scan
+        with:
+          image: "vaultwarden/server:1.30.0"
+          fail-build: false
+          output-format: sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ steps.scan.outputs.sarif }}
+          category: container-image
